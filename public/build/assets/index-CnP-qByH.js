@@ -65,16 +65,16 @@ function _objectSpread2$1(e) {
 	}
 	return e;
 }
-function _objectWithoutProperties$1(e, t) {
+function _objectWithoutProperties(e, t) {
 	if (null == e) return {};
-	var o, r, i = _objectWithoutPropertiesLoose$1(e, t);
+	var o, r, i = _objectWithoutPropertiesLoose(e, t);
 	if (Object.getOwnPropertySymbols) {
 		var n = Object.getOwnPropertySymbols(e);
 		for (r = 0; r < n.length; r++) o = n[r], -1 === t.indexOf(o) && {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]);
 	}
 	return i;
 }
-function _objectWithoutPropertiesLoose$1(r, e) {
+function _objectWithoutPropertiesLoose(r, e) {
 	if (null == r) return {};
 	var t = {};
 	for (var n in r) if ({}.hasOwnProperty.call(r, n)) {
@@ -603,9 +603,9 @@ function dispatchEvent(_ref) {
 	if (rootEl) rootEl.dispatchEvent(evt);
 	if (options[onName]) options[onName].call(sortable, evt);
 }
-var _excluded$1 = ["evt"];
+var _excluded = ["evt"];
 var pluginEvent = function pluginEvent(eventName, sortable) {
-	var _ref = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {}, originalEvent = _ref.evt, data = _objectWithoutProperties$1(_ref, _excluded$1);
+	var _ref = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {}, originalEvent = _ref.evt, data = _objectWithoutProperties(_ref, _excluded);
 	PluginManager.pluginEvent.bind(Sortable$1)(eventName, sortable, _objectSpread2$1({
 		dragEl,
 		parentEl,
@@ -4661,6 +4661,156 @@ $.when($.ready).then(() => {
 		}
 	});
 });
+// resources/assets/js/searchProviderPicker.js
+var picker = document.querySelector("#search-container .provider-picker");
+if (picker) {
+	const select = document.querySelector("#search-container select[name=provider]");
+	const toggle = picker.querySelector(".provider-toggle");
+	const current = picker.querySelector(".provider-current");
+	const menu = picker.querySelector(".provider-menu");
+	const options = () => [...menu.querySelectorAll("li[role=option]")];
+	const isOpen = () => picker.classList.contains("open");
+	const open = (focusSelected = false) => {
+		picker.classList.add("open");
+		toggle.setAttribute("aria-expanded", "true");
+		if (focusSelected) {
+			const target = menu.querySelector("li.selected") || menu.querySelector("li[role=option]");
+			if (target) target.focus();
+		}
+	};
+	const close = (focusToggle = false) => {
+		picker.classList.remove("open");
+		toggle.setAttribute("aria-expanded", "false");
+		if (focusToggle) toggle.focus();
+	};
+	const choose = (li) => {
+		const { value } = li.dataset;
+		options().forEach((option) => {
+			const selected = option === li;
+			option.classList.toggle("selected", selected);
+			option.setAttribute("aria-selected", selected ? "true" : "false");
+		});
+		current.textContent = li.querySelector(".provider-name").textContent;
+		if (select.value !== value) {
+			select.value = value;
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		}
+	};
+	const markPinned = (value) => {
+		options().forEach((option) => {
+			const pinned = option.dataset.value === value;
+			option.classList.toggle("pinned", pinned);
+			const pin = option.querySelector(".provider-pin");
+			if (pin) pin.setAttribute("aria-pressed", pinned ? "true" : "false");
+		});
+	};
+	const pin = (li) => {
+		const url = picker.dataset.pinUrl;
+		if (!url) return;
+		const body = new FormData();
+		body.append("provider", li.dataset.value);
+		body.append("tag", picker.dataset.tag || "0");
+		body.append("_token", picker.dataset.csrf);
+		li.classList.add("pinning");
+		fetch(url, {
+			method: "POST",
+			body,
+			headers: { Accept: "application/json" }
+		}).then((response) => {
+			if (!response.ok) throw new Error(`Pin failed: ${response.status}`);
+			return response.json();
+		}).then((data) => {
+			markPinned(data.pinned);
+			if (data.pinned === li.dataset.value) choose(li);
+		}).catch((error) => {
+			console.error(error);
+		}).finally(() => li.classList.remove("pinning"));
+	};
+	toggle.addEventListener("click", () => {
+		if (isOpen()) close();
+		else open();
+	});
+	toggle.addEventListener("keydown", (event) => {
+		if ([
+			"ArrowDown",
+			"ArrowUp",
+			"Enter",
+			" "
+		].includes(event.key)) {
+			event.preventDefault();
+			open(true);
+		}
+	});
+	menu.addEventListener("click", (event) => {
+		const li = event.target.closest("li[role=option]");
+		if (!li) return;
+		if (event.target.closest(".provider-pin")) {
+			event.stopPropagation();
+			pin(li);
+			return;
+		}
+		choose(li);
+		close();
+		const input = document.querySelector("#search-container input[name=q]");
+		if (input) input.focus();
+	});
+	menu.addEventListener("keydown", (event) => {
+		const items = options();
+		const index = items.indexOf(document.activeElement);
+		switch (event.key) {
+			case "ArrowDown":
+				event.preventDefault();
+				items[Math.min(index + 1, items.length - 1)].focus();
+				break;
+			case "ArrowUp":
+				event.preventDefault();
+				items[Math.max(index - 1, 0)].focus();
+				break;
+			case "Enter":
+			case " ":
+				event.preventDefault();
+				if (index >= 0) {
+					choose(items[index]);
+					close(true);
+				}
+				break;
+			case "p":
+			case "P":
+				if (index >= 0) {
+					event.preventDefault();
+					pin(items[index]);
+				}
+				break;
+			case "Escape":
+				event.preventDefault();
+				close(true);
+				break;
+			case "Tab": close();
+		}
+	});
+	document.addEventListener("click", (event) => {
+		if (isOpen() && !picker.contains(event.target)) close();
+	});
+}
+// resources/assets/js/settingsSearchProvider.js
+var providerExtras = document.querySelectorAll(".provider-extra[data-provider]");
+if (providerExtras.length) {
+	const select = document.querySelector("select[name=value]");
+	const sync = () => {
+		providerExtras.forEach((extra) => {
+			const active = select.value === extra.dataset.provider;
+			extra.toggleAttribute("hidden", !active);
+			extra.querySelectorAll("input").forEach((input) => {
+				input.toggleAttribute("required", active);
+			});
+			if (active) {
+				const input = extra.querySelector("input");
+				if (input && !input.value) input.focus();
+			}
+		});
+	};
+	select.addEventListener("change", sync);
+}
 // resources/assets/js/keyBindings.js
 var focusSearch = (event) => {
 	const searchInput = document.querySelector("input[name=\"q\"]");
@@ -4919,40 +5069,6 @@ if (root) {
 		}
 	}, true);
 }
-// resources/assets/js/modal.js
-/**
-* @param {HTMLElement} modal
-* @returns {{open: Function, close: Function, element: HTMLElement}}
-*/
-function createModal(modal) {
-	let opener = null;
-	const onKeydown = (event) => {
-		if (event.key === "Escape") {
-			event.stopPropagation();
-			close();
-		}
-	};
-	function close() {
-		modal.toggleAttribute("hidden", true);
-		document.removeEventListener("keydown", onKeydown, true);
-		if (opener) opener.focus();
-	}
-	function open() {
-		opener = document.activeElement;
-		modal.toggleAttribute("hidden", false);
-		document.addEventListener("keydown", onKeydown, true);
-		const focusTarget = modal.querySelector("[data-autofocus]:not([disabled])") || modal.querySelector("button:not([disabled])");
-		if (focusTarget) focusTarget.focus();
-	}
-	modal.addEventListener("click", (event) => {
-		if (event.target === modal || event.target.closest("[data-close]")) close();
-	});
-	return {
-		open,
-		close,
-		element: modal
-	};
-}
 // resources/assets/js/itemExport.js
 var EXPORT_FILE_NAME = "HeimdallExport.json";
 var EXPORT_API_URL = "api/item";
@@ -4963,58 +5079,27 @@ var EXPORT_API_URL = "api/item";
 */
 function triggerFileDownload(fileName, data) {
 	const a = document.createElement("a");
-	const file = new Blob([data], { type: "application/json" });
+	const file = new Blob([data], { type: "text/plain" });
 	a.href = URL.createObjectURL(file);
-	a.download = fileName;
+	a.download = EXPORT_FILE_NAME;
 	a.click();
 }
 /**
-* Data only: the item list as JSON, built in the browser from api/item.
+*
+* @param {Event} event
 */
-var exportData = () => fetch(EXPORT_API_URL).then((response) => {
-	if (response.status !== 200) window.alert("An error occurred while exporting...");
-	return response.json();
-}).then((data) => {
-	triggerFileDownload(EXPORT_FILE_NAME, JSON.stringify(data, null, 2));
-});
+var exportItems = (event) => {
+	event.preventDefault();
+	fetch(EXPORT_API_URL).then((response) => {
+		if (response.status !== 200) window.alert("An error occurred while exporting...");
+		return response.json();
+	}).then((data) => {
+		triggerFileDownload(EXPORT_FILE_NAME, JSON.stringify(data, null, 2));
+	});
+};
 var exportButton = document.querySelector("#item-export");
-var exportModalElement = document.querySelector("#export-modal");
-if (exportButton && exportModalElement) {
-	const modal = createModal(exportModalElement);
-	exportButton.addEventListener("click", (event) => {
-		event.preventDefault();
-		modal.open();
-	});
-	exportModalElement.addEventListener("click", (event) => {
-		const choice = event.target.closest("[data-export]");
-		if (!choice) return;
-		modal.close();
-		if (choice.dataset.export === "zip") window.location.href = exportModalElement.dataset.backupUrl;
-		else exportData();
-	});
-}
-// \0@oxc-project+runtime@0.156.0/helpers/esm/objectWithoutPropertiesLoose.js
-function _objectWithoutPropertiesLoose(r, e) {
-	if (null == r) return {};
-	var t = {};
-	for (var n in r) if ({}.hasOwnProperty.call(r, n)) {
-		if (e.includes(n)) continue;
-		t[n] = r[n];
-	}
-	return t;
-}
-// \0@oxc-project+runtime@0.156.0/helpers/esm/objectWithoutProperties.js
-function _objectWithoutProperties(e, t) {
-	if (null == e) return {};
-	var o, r, i = _objectWithoutPropertiesLoose(e, t);
-	if (Object.getOwnPropertySymbols) {
-		var s = Object.getOwnPropertySymbols(e);
-		for (r = 0; r < s.length; r++) o = s[r], t.includes(o) || {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]);
-	}
-	return i;
-}
+if (exportButton) exportButton.addEventListener("click", exportItems);
 // resources/assets/js/itemImport.js
-var _excluded = ["icon"];
 var IMPORT_API_URL = "api/item";
 var APP_LOAD_URL = "appload";
 /**
@@ -5074,7 +5159,7 @@ var mergeItemWithAppDetails = (item, appDetails) => ({
 	url: item.url,
 	appdescription: item.appdescription ? item.appdescription : appDetails.description,
 	website: appDetails.website,
-	icon: item.icon ? item.icon : appDetails.iconview,
+	icon: appDetails.iconview,
 	config: item.description ? JSON.parse(item.description) : null
 });
 /**
@@ -5116,133 +5201,38 @@ var importItems = (items) => {
 * @returns {Promise<unknown>}
 */
 var readJSON = (file) => new Promise((resolve, reject) => {
-	const reader = new FileReader();
-	reader.onload = (event) => {
-		try {
-			resolve(JSON.parse(event.target.result));
-		} catch (e) {
-			reject(/* @__PURE__ */ new Error("Unable to read file"));
-		}
-	};
-	reader.onerror = () => reject(/* @__PURE__ */ new Error("Unable to read file"));
-	reader.readAsText(file);
+	try {
+		const reader = new FileReader();
+		reader.onload = (event) => {
+			const contents = event.target.result;
+			resolve(JSON.parse(contents));
+		};
+		reader.readAsText(file);
+	} catch (e) {
+		reject(/* @__PURE__ */ new Error("Unable to read file"));
+	}
 });
 /**
-* Zip backups start with the "PK\x03\x04" signature, whatever their name.
 *
 * @param {Blob} file
-* @returns {Promise<boolean>}
 */
-var isZip = (file) => file.slice(0, 4).arrayBuffer().then((buffer) => {
-	const bytes = new Uint8Array(buffer);
-	return bytes[0] === 80 && bytes[1] === 75 && bytes[2] === 3 && bytes[3] === 4;
-});
-/**
-* Send a backup zip to the server: with preview it only reports what the zip
-* holds, otherwise it stores the icons and returns the items to create.
-*
-* @param {string} url
-* @param {Blob} file
-* @param {boolean} preview
-*/
-var postBackup = (url, file, preview) => {
-	const body = new FormData();
-	body.append("backup", file);
-	body.append("_token", getCSRFToken());
-	if (preview) body.append("preview", "1");
-	return fetch(url, {
-		method: "POST",
-		body,
-		headers: { Accept: "application/json" }
-	}).then((response) => response.json().catch(() => ({})).then((data) => {
-		if (!response.ok) throw new Error(data.message || "");
-		return data;
-	}));
+var openFileForImport = (file) => {
+	clearStatus();
+	return readJSON(file).catch((error) => {
+		console.error(error);
+	}).then(importItems);
 };
 var fileInput = document.querySelector("input[name='import']");
 var importButtons = document.querySelectorAll(".import-button");
-var importModalElement = document.querySelector("#import-modal");
-if (fileInput && importModalElement) {
-	const modal = createModal(importModalElement);
-	const { dataset } = importModalElement;
-	const field = (name) => importModalElement.querySelector(`[data-field="${name}"]`);
-	const confirmButton = importModalElement.querySelector("[data-confirm]");
-	let pending = null;
-	const showError = (message) => {
-		field("loading").hidden = true;
-		field("counts").hidden = true;
-		field("note").hidden = true;
-		field("error").textContent = message;
-		field("error").hidden = false;
-		confirmButton.disabled = true;
-	};
-	const showCounts = (items, icons) => {
-		field("loading").hidden = true;
-		field("items").textContent = items;
-		field("icons").textContent = icons;
-		field("icons-row").hidden = icons === null;
-		field("counts").hidden = false;
-		confirmButton.disabled = items === 0;
-		confirmButton.focus();
-	};
-	const inspect = (file) => {
-		pending = null;
-		field("name").textContent = file.name;
-		field("kind").textContent = "";
-		field("loading").hidden = false;
-		field("counts").hidden = true;
-		field("note").hidden = true;
-		field("error").hidden = true;
-		confirmButton.disabled = true;
-		modal.open();
-		isZip(file).then((zip) => {
-			if (zip) {
-				field("kind").textContent = dataset.labelZip;
-				postBackup(dataset.backupUrl, file, true).then((data) => {
-					showCounts(data.items, data.icons);
-					pending = () => postBackup(dataset.backupUrl, file, false).then((result) => result.items);
-				}).catch((error) => showError(error.message || dataset.errorZip));
-				return;
-			}
-			readJSON(file).then((items) => {
-				if (!Array.isArray(items)) throw new Error("Not a list");
-				field("kind").textContent = dataset.labelJson;
-				showCounts(items.length, null);
-				field("note").textContent = dataset.noIcons;
-				field("note").hidden = false;
-				pending = () => Promise.resolve(items.map((_ref) => {
-					let { icon } = _ref;
-					return _objectWithoutProperties(_ref, _excluded);
-				}));
-			}).catch(() => {
-				field("kind").textContent = dataset.labelUnknown;
-				showError(/\.json$/i.test(file.name) ? dataset.errorJson : dataset.errorType);
-			});
-		});
-	};
-	confirmButton.addEventListener("click", () => {
-		if (!pending) return;
-		const run = pending;
-		pending = null;
-		modal.close();
-		clearStatus();
-		run().then(importItems).catch((error) => {
-			const line = document.createElement("li");
-			line.className = "fail";
-			line.textContent = error.message || dataset.errorZip;
-			document.querySelector(".import-status").appendChild(line);
-		});
-	});
-	fileInput.addEventListener("change", () => {
-		if (fileInput.files[0]) inspect(fileInput.files[0]);
-	});
+if (fileInput && importButtons) {
 	importButtons.forEach((importButton) => {
 		importButton.addEventListener("click", () => {
 			const file = fileInput.files[0];
-			if (file) inspect(file);
-			else fileInput.click();
+			if (!file) return;
+			openFileForImport(file);
 		});
 	});
+	fileInput.addEventListener("change", openFileForImport, false);
 }
 // resources/assets/js/liveStatRefresh.js
 var REFRESH_INTERVAL_SMALL = 5e3;
