@@ -36,7 +36,10 @@ class SearxngTest extends TestCase
 
     public function test_urls_are_tidied_and_only_http_is_accepted(): void
     {
-        $this->assertSame('https://searx.example.org', Search::normalizeSearxngUrl(' https://searx.example.org/search/ '));
+        $this->assertSame(
+            'https://searx.example.org',
+            Search::normalizeSearxngUrl(' https://searx.example.org/search/ ')
+        );
         $this->assertSame('http://10.0.0.5:8080/searx', Search::normalizeSearxngUrl('http://10.0.0.5:8080/searx/'));
         $this->assertNull(Search::normalizeSearxngUrl('searx.example.org'));
         $this->assertNull(Search::normalizeSearxngUrl('javascript:alert(1)'));

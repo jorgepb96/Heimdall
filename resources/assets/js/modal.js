@@ -17,14 +17,14 @@ export default function createModal(modal) {
   };
 
   function close() {
-    modal.hidden = true;
+    modal.toggleAttribute("hidden", true);
     document.removeEventListener("keydown", onKeydown, true);
     if (opener) opener.focus();
   }
 
   function open() {
     opener = document.activeElement;
-    modal.hidden = false;
+    modal.toggleAttribute("hidden", false);
     document.addEventListener("keydown", onKeydown, true);
     const focusTarget =
       modal.querySelector("[data-autofocus]:not([disabled])") ||

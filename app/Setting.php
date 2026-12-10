@@ -223,13 +223,10 @@ class Setting extends Model
      */
     private static function searxngUrlField(bool $visible): string
     {
-        $url = old('searxng_url', (string) self::fetch('searxng_url'));
-
-        return '<div class="provider-extra" data-provider="searxng"'.($visible ? '' : ' hidden').'>'
-            .'<label for="searxng_url">'.e(__('app.settings.searxng_url')).' *</label>'
-            .'<input type="url" id="searxng_url" name="searxng_url" class="form-control" placeholder="https://searx.example.com" value="'.e($url).'"'.($visible ? ' required' : '').' />'
-            .'<p class="provider-extra-help">'.e(__('app.settings.searxng_url_help')).'</p>'
-            .'</div>';
+        return view('partials.searxng-url-field', [
+            'visible' => $visible,
+            'url' => old('searxng_url', (string) self::fetch('searxng_url')),
+        ])->render();
     }
 
     public function group(): BelongsTo

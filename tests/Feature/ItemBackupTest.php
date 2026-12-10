@@ -24,7 +24,9 @@ class ItemBackupTest extends TestCase
         Storage::fake('public');
 
         // A real 1x1 PNG, so isImage() accepts it
-        $this->png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+        $this->png = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        );
     }
 
     /**
@@ -142,7 +144,8 @@ class ItemBackupTest extends TestCase
 
     public function test_svg_icons_are_sanitized(): void
     {
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><script>alert(1)</script><rect width="1" height="1"/></svg>';
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">'
+            .'<script>alert(1)</script><rect width="1" height="1"/></svg>';
         $upload = $this->zipUpload([
             'HeimdallExport.json' => $this->exportJson([
                 ['title' => 'Vector', 'url' => 'http://v', 'icon' => 'icons/v.svg'],

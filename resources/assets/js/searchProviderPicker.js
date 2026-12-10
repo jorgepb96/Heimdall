@@ -20,7 +20,8 @@ if (picker) {
     toggle.setAttribute("aria-expanded", "true");
     if (focusSelected) {
       const target =
-        menu.querySelector("li.selected") || menu.querySelector("li[role=option]");
+        menu.querySelector("li.selected") ||
+        menu.querySelector("li[role=option]");
       if (target) target.focus();
     }
   };

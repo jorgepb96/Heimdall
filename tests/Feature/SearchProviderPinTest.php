@@ -49,7 +49,7 @@ class SearchProviderPinTest extends TestCase
 
     private function pinnedOn(string $uri): ?string
     {
-        preg_match('/class="[a-z ]*pinned" data-value="([a-z0-9]+)"/', $this->get($uri)->getContent(), $match);
+        preg_match('/class="[a-z ]*pinned"\s+data-value="([a-z0-9]+)"/', $this->get($uri)->getContent(), $match);
 
         return $match[1] ?? null;
     }

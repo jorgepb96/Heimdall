@@ -4799,9 +4799,9 @@ if (providerExtras.length) {
 	const sync = () => {
 		providerExtras.forEach((extra) => {
 			const active = select.value === extra.dataset.provider;
-			extra.hidden = !active;
+			extra.toggleAttribute("hidden", !active);
 			extra.querySelectorAll("input").forEach((input) => {
-				input.required = active;
+				input.toggleAttribute("required", active);
 			});
 			if (active) {
 				const input = extra.querySelector("input");
@@ -5083,13 +5083,13 @@ function createModal(modal) {
 		}
 	};
 	function close() {
-		modal.hidden = true;
+		modal.toggleAttribute("hidden", true);
 		document.removeEventListener("keydown", onKeydown, true);
 		if (opener) opener.focus();
 	}
 	function open() {
 		opener = document.activeElement;
-		modal.hidden = false;
+		modal.toggleAttribute("hidden", false);
 		document.addEventListener("keydown", onKeydown, true);
 		const focusTarget = modal.querySelector("[data-autofocus]:not([disabled])") || modal.querySelector("button:not([disabled])");
 		if (focusTarget) focusTarget.focus();

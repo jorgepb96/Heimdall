@@ -224,7 +224,13 @@ abstract class Search
 
                 // Only show dropdown if there's more than one provider
                 if ($providerCount > 1) {
-                    $output .= self::providerPicker($providers, (string) $user_search_provider, $pinned, $tag, $canPin);
+                    $output .= self::providerPicker(
+                        $providers,
+                        (string) $user_search_provider,
+                        $pinned,
+                        $tag,
+                        $canPin
+                    );
                 } else {
                     // Hidden input for single provider
                     $output .= '<input type="hidden" name="provider" value="'.e($user_search_provider).'" />';
@@ -245,48 +251,21 @@ abstract class Search
      * The provider dropdown: a styled menu with a pin on each provider, backed
      * by the plain select the form submits (and the tile filter reads).
      */
-    private static function providerPicker(Collection $providers, string $selected, ?string $pinned, int $tag, bool $canPin): string
-    {
-        $current = $providers->has($selected) ? $providers[$selected]['name'] : $providers->first()['name'];
-
-        $select = '<select name="provider" class="provider-native" tabindex="-1" aria-hidden="true">';
-        $options = '';
-        foreach ($providers as $key => $searchprovider) {
-            $key = (string) $key;
-            $isSelected = $key === $selected;
-            $isPinned = $key === (string) $pinned;
-
-            $select .= '<option value="'.e($key).'"'.($isSelected ? ' selected="selected"' : '').'>'.e($searchprovider['name']).'</option>';
-
-            $classes = trim(($isSelected ? 'selected' : '').' '.($isPinned ? 'pinned' : ''));
-            $options .= '<li role="option" class="'.$classes.'" data-value="'.e($key).'" aria-selected="'.($isSelected ? 'true' : 'false').'" tabindex="-1">';
-            $options .= '<span class="provider-name">'.e($searchprovider['name']).'</span>';
-            if ($canPin) {
-                $options .= '<button type="button" class="provider-pin" tabindex="-1" aria-pressed="'.($isPinned ? 'true' : 'false').'" title="'.e(__('app.search.pin')).'" aria-label="'.e(__('app.search.pin_provider', ['provider' => $searchprovider['name']])).'"><i class="fas fa-thumbtack"></i></button>';
-            }
-            $options .= '</li>';
-        }
-        $select .= '</select>';
-
-        $attributes = ' data-tag="'.$tag.'" data-scope="'.self::pinScope().'"';
-        if ($canPin) {
-            $attributes .= ' data-pin-url="'.e(route('search.pin')).'" data-csrf="'.e(csrf_token()).'"';
-        }
-
-        $output = $select;
-        $output .= '<div class="provider-picker"'.$attributes.'>';
-        $output .= '<button type="button" class="provider-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="'.e(__('app.settings.search_provider')).'">';
-        $output .= '<span class="provider-current">'.e($current).'</span><span class="provider-caret" aria-hidden="true"></span>';
-        $output .= '</button>';
-        $output .= '<ul class="provider-menu" role="listbox">';
-        if ($canPin) {
-            $hint = self::pinScope() === 'folder' ? __('app.search.pin_hint_folder') : __('app.search.pin_hint_global');
-            $output .= '<li class="provider-menu-hint" role="presentation"><i class="fas fa-thumbtack"></i> '.e($hint).'</li>';
-        }
-        $output .= $options;
-        $output .= '</ul>';
-        $output .= '</div>';
-
-        return $output;
+    private static function providerPicker(
+        Collection $providers,
+        string $selected,
+        ?string $pinned,
+        int $tag,
+        bool $canPin
+    ): string {
+        return view('partials.search-provider-picker', [
+            'providers' => $providers,
+            'selected' => $selected,
+            'pinned' => $pinned,
+            'tag' => $tag,
+            'canPin' => $canPin,
+            'scope' => self::pinScope(),
+            'current' => $providers->has($selected) ? $providers[$selected]['name'] : $providers->first()['name'],
+        ])->render();
     }
 }
