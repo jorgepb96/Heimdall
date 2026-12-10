@@ -125,4 +125,9 @@ return array (
   'quicklauncher.loading' => 'Loading…',
   'quicklauncher.error' => 'Could not load your apps',
   'quicklauncher.search_web' => 'Search :provider for “:query”',
+  'breadcrumb.label' => 'Breadcrumb',
+  'breadcrumb.home' => 'Home',
+  'breadcrumb.new' => 'New',
+  'breadcrumb.edit' => 'Edit',
+  'breadcrumb.trash' => 'Trash',
 );
