@@ -419,6 +419,20 @@ body {
   text-decoration: none;
 }
 
+.provider-extra {
+  margin-top: 25px;
+}
+.provider-extra[hidden] {
+  display: none;
+}
+.provider-extra .provider-extra-help {
+  position: static;
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8a8a94;
+}
+
 .breadcrumbs {
   align-self: flex-start;
   margin: 15px 20px 0;
