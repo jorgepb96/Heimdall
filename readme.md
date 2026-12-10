@@ -58,6 +58,9 @@ To update your instance, simply clone this repository or download the zip/tar fi
 ## Quick launcher
 Press `Cmd+K` (`Ctrl+K` on Windows and Linux) on any page to open a quick launcher that finds any of your apps, pinned or not. Use the arrow keys and `Enter` to open one, or `Esc` to close it. Apps you open most recently are listed first (this history is kept in your browser, so it isn't shared between devices). If a default search provider is set for the homepage search, the launcher offers a web search for anything it can't find. On touch devices a search button in the bottom left corner opens it.
 
+## Backup and restore
+On the Settings page, Export asks what to export: data only, as `HeimdallExport.json` (your apps, their tags, and whether and where they are pinned), or data and icons, as `HeimdallExport.zip` (the same data plus every icon your apps use). Import, next to it, accepts either file and shows what it found before anything is imported.
+
 ## Search Providers
 v2.3.0 added the ability for users to customise the search options.
 
@@ -66,6 +69,11 @@ Options are stored in `/storage/app/searchproviders.yaml` (`/config/www/searchpr
 Consider contributing to https://github.com/linuxserver/Heimdall/discussions/categories/search-providers to help others add new ones.
 
 The item at the top of the list `Tiles` allows you to search for apps on your dashboard by name, this can be helpful when you have lots of icons.
+
+Click the pin next to a provider in the dropdown to make it your favourite. Under Settings > Miscellaneous, "Pinned search provider applies to" decides whether that favourite is shared by every folder or kept for each folder separately, so a Media tag could default to one provider and the Home dashboard to another. Clicking the pin of the current favourite in a folder removes it, and that folder goes back to the default provider.
+
+### SearXNG
+To search with your own [SearXNG](https://github.com/searxng/searxng) instance, choose SearXNG as the default search provider under Settings > Miscellaneous and enter the instance's URL, for example `https://searx.example.com`. Searches open `<your URL>/search?q=...`. Until a URL is set, SearXNG doesn't appear in the search dropdown.
 
 ## New background image not being set
 If you are using the docker image or a default php install you may find images over 2MB won't get set as the background image, you just need to change the `upload_max_filesize` in the php.ini.
