@@ -1577,6 +1577,10 @@ select:-webkit-autofill:focus {
 
 // Export / import modals
 .hd-modal {
+	// Elements styled with display: flex would otherwise ignore [hidden]
+	[hidden] {
+		display: none !important;
+	}
 	position: fixed;
 	inset: 0;
 	z-index: 2000;

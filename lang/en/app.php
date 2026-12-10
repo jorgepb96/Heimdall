@@ -154,6 +154,7 @@ return array (
   'backup.choose_file_hint' => 'A .json export (data only) or a .zip export (data and icons)',
   'backup.detected_json' => 'Data backup (.json)',
   'backup.detected_zip' => 'Full backup with icons (.zip)',
+  'backup.detected_unknown' => 'Unsupported file',
   'backup.reading' => 'Reading backup…',
   'backup.apps' => 'apps',
   'backup.icons' => 'icons',

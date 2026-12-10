@@ -37,6 +37,7 @@
             data-backup-url="{{ route('items.import.backup') }}"
             data-label-json="{{ __('app.backup.detected_json') }}"
             data-label-zip="{{ __('app.backup.detected_zip') }}"
+            data-label-unknown="{{ __('app.backup.detected_unknown') }}"
             data-error-type="{{ __('app.backup.error_type') }}"
             data-error-json="{{ __('app.backup.error_json') }}"
             data-error-zip="{{ __('app.backup.error_not_zip') }}"

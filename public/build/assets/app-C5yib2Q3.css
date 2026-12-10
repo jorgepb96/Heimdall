@@ -1744,6 +1744,9 @@ select:-webkit-autofill:focus {
   display: none;
 }
 
+.hd-modal [hidden] {
+  display: none !important;
+}
 .hd-modal {
   position: fixed;
   inset: 0;

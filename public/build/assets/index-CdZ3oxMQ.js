@@ -5354,9 +5354,9 @@ if (fileInput && importModalElement) {
 				}).catch((error) => showError(error.message || dataset.errorZip));
 				return;
 			}
-			field("kind").textContent = dataset.labelJson;
 			readJSON(file).then((items) => {
 				if (!Array.isArray(items)) throw new Error("Not a list");
+				field("kind").textContent = dataset.labelJson;
 				showCounts(items.length, null);
 				field("note").textContent = dataset.noIcons;
 				field("note").hidden = false;
@@ -5364,7 +5364,10 @@ if (fileInput && importModalElement) {
 					let { icon } = _ref;
 					return _objectWithoutProperties(_ref, _excluded);
 				}));
-			}).catch(() => showError(/\.json$/i.test(file.name) ? dataset.errorJson : dataset.errorType));
+			}).catch(() => {
+				field("kind").textContent = dataset.labelUnknown;
+				showError(/\.json$/i.test(file.name) ? dataset.errorJson : dataset.errorType);
+			});
 		});
 	};
 	confirmButton.addEventListener("click", () => {

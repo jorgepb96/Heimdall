@@ -269,10 +269,10 @@ if (fileInput && importModalElement) {
         return;
       }
 
-      field("kind").textContent = dataset.labelJson;
       readJSON(file)
         .then((items) => {
           if (!Array.isArray(items)) throw new Error("Not a list");
+          field("kind").textContent = dataset.labelJson;
           showCounts(items.length, null);
           field("note").textContent = dataset.noIcons;
           field("note").hidden = false;
@@ -280,11 +280,12 @@ if (fileInput && importModalElement) {
           pending = () =>
             Promise.resolve(items.map(({ icon, ...item }) => item));
         })
-        .catch(() =>
+        .catch(() => {
+          field("kind").textContent = dataset.labelUnknown;
           showError(
             /\.json$/i.test(file.name) ? dataset.errorJson : dataset.errorType
-          )
-        );
+          );
+        });
     });
   };
 
