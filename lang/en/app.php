@@ -130,4 +130,12 @@ return array (
   'breadcrumb.new' => 'New',
   'breadcrumb.edit' => 'Edit',
   'breadcrumb.trash' => 'Trash',
+  'settings.search_pin_scope' => 'Pinned search provider applies to',
+  'settings.search_pin_scope.global' => 'Every folder',
+  'settings.search_pin_scope.folder' => 'Each folder separately',
+  'settings.search_provider_pins' => 'Pinned search providers per folder',
+  'search.pin' => 'Pin as favourite',
+  'search.pin_provider' => 'Pin :provider as favourite',
+  'search.pin_hint_global' => 'Pin a favourite for every folder',
+  'search.pin_hint_folder' => 'Pin a favourite for this folder',
 );

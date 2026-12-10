@@ -88,29 +88,99 @@ abstract class Search
     }
 
     /**
+     * Whether a pinned provider applies to every folder ('global') or each
+     * folder keeps its own ('folder').
+     */
+    public static function pinScope(): string
+    {
+        return Setting::fetch('search_pin_scope') === 'folder' ? 'folder' : 'global';
+    }
+
+    /**
+     * The favourite provider for a folder: its own pin when pins are kept per
+     * folder, otherwise the default search provider.
+     */
+    public static function pinnedProvider(int $tag = 0): ?string
+    {
+        if (self::pinScope() === 'folder') {
+            $pins = self::folderPins();
+            if (isset($pins[$tag]) && self::providerDetails($pins[$tag]) !== false) {
+                return (string) $pins[$tag];
+            }
+        }
+
+        $default = Setting::fetch('search_provider');
+
+        return $default ? (string) $default : null;
+    }
+
+    /**
+     * Pin a provider as the favourite, for every folder or for one folder
+     * depending on the scope. Pinning the provider a folder already has
+     * pinned removes that folder's pin, so it falls back to the default.
+     *
+     * @return string|null the favourite now in effect for the folder
+     */
+    public static function pin(string $provider, int $tag = 0): ?string
+    {
+        if (self::pinScope() === 'folder') {
+            $pins = self::folderPins();
+            if (isset($pins[$tag]) && (string) $pins[$tag] === $provider) {
+                unset($pins[$tag]);
+            } else {
+                $pins[$tag] = $provider;
+            }
+            self::saveUserSetting('search_provider_pins', json_encode((object) $pins));
+        } else {
+            self::saveUserSetting('search_provider', $provider);
+        }
+
+        return self::pinnedProvider($tag);
+    }
+
+    /**
+     * @return array<int|string, string>
+     */
+    private static function folderPins(): array
+    {
+        $pins = json_decode((string) Setting::fetch('search_provider_pins'), true);
+
+        return is_array($pins) ? $pins : [];
+    }
+
+    private static function saveUserSetting(string $key, string $value): void
+    {
+        $setting = Setting::where('key', $key)->first();
+        $user = User::currentUser();
+        if (! $setting || ! $user) {
+            return;
+        }
+
+        $user->settings()->detach($setting->id);
+        $user->settings()->save($setting, ['uservalue' => $value]);
+    }
+
+    /**
      * Outputs the search form
      *
-     * @return string
+     * @param  int  $tag  the folder being viewed, 0 for the home dashboard
+     * @param  bool  $canPin  whether to offer the pin buttons
      */
-    public static function form(): string
+    public static function form(int $tag = 0, bool $canPin = false): string
     {
         $output = '';
         $homepage_search = Setting::fetch('homepage_search');
         $search_provider = Setting::where('key', '=', 'search_provider')->first();
-        $user_search_provider = Setting::fetch('search_provider');
-        //die(print_r($search_provider));
 
-        //die(var_dump($user_search_provider));
         // return early if search isn't applicable
         if ((bool) $homepage_search !== true) {
             return $output;
         }
-        $user_search_provider = Input::get('p') ?? $user_search_provider ?? 'none';
+        $pinned = self::pinnedProvider($tag);
+        $user_search_provider = Input::get('p') ?? $pinned ?? 'none';
 
         if ((bool) $search_provider) {
             if ((bool) $user_search_provider) {
-                $name = 'app.options.'.$user_search_provider;
-                $provider = self::providerDetails($user_search_provider);
                 $providers = self::providers();
                 $providerCount = count($providers);
 
@@ -122,20 +192,15 @@ abstract class Search
                 $output .= '<div class="searchform">';
                 $output .= '<form action="'.url('search').'"'.getLinkTargetAttribute().' method="get">';
                 $output .= '<div id="search-container" class="input-container">';
-                
+
                 // Only show dropdown if there's more than one provider
                 if ($providerCount > 1) {
-                    $output .= '<select name="provider">';
-                    foreach ($providers as $key => $searchprovider) {
-                        $selected = ((string) $key === (string) $user_search_provider) ? ' selected="selected"' : '';
-                        $output .= '<option value="'.$key.'"'.$selected.'>'.$searchprovider['name'].'</option>';
-                    }
-                    $output .= '</select>';
+                    $output .= self::providerPicker($providers, (string) $user_search_provider, $pinned, $tag, $canPin);
                 } else {
                     // Hidden input for single provider
-                    $output .= '<input type="hidden" name="provider" value="'.$user_search_provider.'" />';
+                    $output .= '<input type="hidden" name="provider" value="'.e($user_search_provider).'" />';
                 }
-                
+
                 $output .= '<input type="text" name="q" value="'.e(Input::get('q') ?? '').'" class="homesearch" autofocus placeholder="'.__('app.settings.search').'..." />';
                 $output .= '<button type="submit">'.ucwords(__('app.settings.search')).'</button>';
                 $output .= '</div>';
@@ -143,6 +208,55 @@ abstract class Search
                 $output .= '</div>';
             }
         }
+
+        return $output;
+    }
+
+    /**
+     * The provider dropdown: a styled menu with a pin on each provider, backed
+     * by the plain select the form submits (and the tile filter reads).
+     */
+    private static function providerPicker(Collection $providers, string $selected, ?string $pinned, int $tag, bool $canPin): string
+    {
+        $current = $providers->has($selected) ? $providers[$selected]['name'] : $providers->first()['name'];
+
+        $select = '<select name="provider" class="provider-native" tabindex="-1" aria-hidden="true">';
+        $options = '';
+        foreach ($providers as $key => $searchprovider) {
+            $key = (string) $key;
+            $isSelected = $key === $selected;
+            $isPinned = $key === (string) $pinned;
+
+            $select .= '<option value="'.e($key).'"'.($isSelected ? ' selected="selected"' : '').'>'.e($searchprovider['name']).'</option>';
+
+            $classes = trim(($isSelected ? 'selected' : '').' '.($isPinned ? 'pinned' : ''));
+            $options .= '<li role="option" class="'.$classes.'" data-value="'.e($key).'" aria-selected="'.($isSelected ? 'true' : 'false').'" tabindex="-1">';
+            $options .= '<span class="provider-name">'.e($searchprovider['name']).'</span>';
+            if ($canPin) {
+                $options .= '<button type="button" class="provider-pin" tabindex="-1" aria-pressed="'.($isPinned ? 'true' : 'false').'" title="'.e(__('app.search.pin')).'" aria-label="'.e(__('app.search.pin_provider', ['provider' => $searchprovider['name']])).'"><i class="fas fa-thumbtack"></i></button>';
+            }
+            $options .= '</li>';
+        }
+        $select .= '</select>';
+
+        $attributes = ' data-tag="'.$tag.'" data-scope="'.self::pinScope().'"';
+        if ($canPin) {
+            $attributes .= ' data-pin-url="'.e(route('search.pin')).'" data-csrf="'.e(csrf_token()).'"';
+        }
+
+        $output = $select;
+        $output .= '<div class="provider-picker"'.$attributes.'>';
+        $output .= '<button type="button" class="provider-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="'.e(__('app.settings.search_provider')).'">';
+        $output .= '<span class="provider-current">'.e($current).'</span><span class="provider-caret" aria-hidden="true"></span>';
+        $output .= '</button>';
+        $output .= '<ul class="provider-menu" role="listbox">';
+        if ($canPin) {
+            $hint = self::pinScope() === 'folder' ? __('app.search.pin_hint_folder') : __('app.search.pin_hint_global');
+            $output .= '<li class="provider-menu-hint" role="presentation"><i class="fas fa-thumbtack"></i> '.e($hint).'</li>';
+        }
+        $output .= $options;
+        $output .= '</ul>';
+        $output .= '</div>';
 
         return $output;
     }
